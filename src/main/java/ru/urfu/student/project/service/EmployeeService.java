@@ -76,4 +76,7 @@ public class EmployeeService {
     public int getStaffCount() {
         return staff.size();
     }
+    public ArrayList<Employee> getStaff() {
+        return staff;
+    }
 }

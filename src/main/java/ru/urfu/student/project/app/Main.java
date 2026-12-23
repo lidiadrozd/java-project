@@ -3,6 +3,7 @@ package ru.urfu.student.project.app;
 import ru.urfu.student.project.model.*;
 import ru.urfu.student.project.service.EmployeeService;
 import ru.urfu.student.project.service.JsonStorage;
+import ru.urfu.student.project.exception.*;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -38,6 +39,32 @@ public class Main {
             System.out.println("сохранено в employees.json");
         } catch (IOException e) {
             System.out.println("ошибка при сохранении: " + e.getMessage());
+        }
+
+        // демонстрация стандартного исключения
+        System.out.println("\n-- тест IndexOutOfBoundsException --");
+        try {
+            Employee e = service.getByIndex(10);
+            System.out.println(e);
+        } catch (IndexOutOfBoundsException ex) {
+            System.out.println("ошибка: " + ex.getMessage());
+        }
+
+        // демонстрация проверяемого исключения
+        System.out.println("\n-- тест EmployeeNotFoundException --");
+        try {
+            Employee found = service.findByFio("Несуществующий");
+            System.out.println("найден: " + found);
+        } catch (EmployeeNotFoundException ex) {
+            System.out.println("ошибка: " + ex.getMessage());
+        }
+
+        // демонстрация непроверяемого исключения
+        System.out.println("\n-- тест InvalidSalaryException --");
+        try {
+            service.addEmployee(new Developer("Тестовый", 10000, 2024, Position.JUNIOR, "C++"));
+        } catch (InvalidSalaryException ex) {
+            System.out.println("ошибка: " + ex.getMessage());
         }
     }
 }

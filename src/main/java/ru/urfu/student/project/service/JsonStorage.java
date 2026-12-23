@@ -1,41 +1,74 @@
 package ru.urfu.student.project.service;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import ru.urfu.student.project.model.Employee;
 
-import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 
 public class JsonStorage {
     private final ObjectMapper mapper;
-    private final File file;
+    private final Path file;
     private final JavaType listType;
+    private boolean loadFailed;
 
     public JsonStorage(String path) {
-        this.mapper = new ObjectMapper();
-        this.mapper.enable(SerializationFeature.INDENT_OUTPUT);
-        this.file = new File(path);
-        this.listType = mapper.getTypeFactory()
+        file = Path.of(path).toAbsolutePath();
+        mapper = new ObjectMapper();
+        mapper.enable(SerializationFeature.INDENT_OUTPUT);
+        mapper.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+        listType = mapper.getTypeFactory()
                 .constructCollectionType(ArrayList.class, Employee.class);
     }
 
+    public boolean hasLoadFailed() {
+        return loadFailed;
+    }
+
     public ArrayList<Employee> load() {
-        ArrayList<Employee> result = new ArrayList<>();
-        if (!file.exists()) {
-            return result;
-        }
+        loadFailed = false;
         try {
-            result = mapper.readValue(file, listType);
-        } catch (IOException e) {
-            System.out.println("файл повреждён или в старом формате, начинаем с чистого");
+            if (Files.notExists(file) || Files.size(file) == 0) {
+                return new ArrayList<>();
+            }
+
+            ArrayList<Employee> staff = mapper.readValue(file.toFile(), listType);
+            if (staff == null) {
+                throw new IOException("Ожидался массив сотрудников");
+            }
+
+            for (Employee e : staff) {
+                if (e == null || e.getPosition() == null
+                        || e.getFio() == null || e.getFio().isBlank()) {
+                    throw new IOException("Проверьте ФИО и должность каждого сотрудника");
+                }
+            }
+            return staff;
+        } catch (IOException ex) {
+            loadFailed = true;
+            System.err.println("Ошибка чтения " + file.getFileName() + " — " + ex.getMessage());
+            return new ArrayList<>();
         }
-        return result;
     }
 
     public void save(ArrayList<Employee> staff) throws IOException {
-        mapper.writerFor(listType).writeValue(file, staff);
+        if (loadFailed) {
+            throw new IOException("Сохранение отменено из-за ошибки чтения");
+        }
+
+        // Заменяем исходный файл только после успешной записи всего списка.
+        Path temp = Files.createTempFile(file.getParent(), "employees-", ".tmp");
+        try {
+            mapper.writerFor(listType).writeValue(temp.toFile(), staff);
+            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temp);
+        }
     }
 }

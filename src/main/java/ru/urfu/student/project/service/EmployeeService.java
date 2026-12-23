@@ -22,7 +22,7 @@ public class EmployeeService {
     // метод с непроверяемым исключением
     public void addEmployee(Employee e) {
         double salary = e.getSalary();
-        if (salary < MIN_SALARY || salary > MAX_SALARY) {
+        if (!Double.isFinite(salary) || salary < MIN_SALARY || salary > MAX_SALARY) {
             throw new InvalidSalaryException(salary, MIN_SALARY, MAX_SALARY);
         }
         staff.add(e);
@@ -76,7 +76,8 @@ public class EmployeeService {
     public int getStaffCount() {
         return staff.size();
     }
+
     public ArrayList<Employee> getStaff() {
-        return staff;
+        return new ArrayList<>(staff);
     }
 }

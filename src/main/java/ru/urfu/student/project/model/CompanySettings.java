@@ -13,6 +13,6 @@ public record CompanySettings(
 
     @Override
     public int compareTo(CompanySettings other) {
-        return this.companyName.compareTo(other.companyName);
+        return Integer.compare(this.maxBonusPercent, other.maxBonusPercent());
     }
 }

@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
+import java.time.Year;
+
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @JsonSubTypes({
         @JsonSubTypes.Type(value = Developer.class, name = "developer"),
@@ -12,7 +14,6 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.ANY,
         getterVisibility = JsonAutoDetect.Visibility.NONE)
 public abstract class Employee implements Comparable<Employee> {
-    private static final int CURRENT_YEAR = 2026;
 
     private String fio;
     private double salary;
@@ -23,8 +24,9 @@ public abstract class Employee implements Comparable<Employee> {
     }
 
     public Employee(String fio, double salary, int yearEmployed, Position position) {
-        if (salary < 0)
-            throw new IllegalArgumentException("з/п не может быть < 0");
+        if (!Double.isFinite(salary) || salary < 0) {
+            throw new IllegalArgumentException("Зарплата должна быть конечным числом не меньше нуля");
+        }
         this.fio = fio;
         this.salary = salary;
         this.yearEmployed = yearEmployed;
@@ -37,7 +39,7 @@ public abstract class Employee implements Comparable<Employee> {
     public Position getPosition() { return position; }
 
     public int experience() {
-        return CURRENT_YEAR - yearEmployed;
+        return Year.now().getValue() - yearEmployed;
     }
 
     public abstract double calculateBonus();

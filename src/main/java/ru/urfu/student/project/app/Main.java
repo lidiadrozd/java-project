@@ -15,8 +15,12 @@ public class Main {
         EmployeeService service = new EmployeeService(settings);
         JsonStorage storage = new JsonStorage("employees.json");
 
-        // грузим сотрудников из файла
         ArrayList<Employee> loaded = storage.load();
+        if (storage.hasLoadFailed()) {
+            System.err.println("Файл employees.json оставлен без изменений.");
+            return;
+        }
+
         if (loaded.isEmpty()) {
             System.out.println("файл пустой, создаём список сотрудников");
             service.addEmployee(new Developer("Иванов", 80000, 2019, Position.MIDDLE, "Java"));
@@ -24,10 +28,16 @@ public class Main {
             service.addEmployee(new Manager("Сидорова", 100000, 2015, Position.SENIOR, 5));
             service.addEmployee(new Manager("Козлов", 120000, 2010, Position.LEAD, 12));
         } else {
-            System.out.println("загрузили " + loaded.size() + " сотрудников из файла");
-            for (Employee e : loaded) {
-                service.addEmployee(e);
+            try {
+                for (Employee e : loaded) {
+                    service.addEmployee(e);
+                }
+            } catch (InvalidSalaryException ex) {
+                System.err.println("Ошибка в employees.json — " + ex.getMessage());
+                System.err.println("Файл оставлен без изменений.");
+                return;
             }
+            System.out.println("загрузили " + loaded.size() + " сотрудников из файла");
         }
 
         service.printReport();
@@ -38,7 +48,7 @@ public class Main {
             storage.save(service.getStaff());
             System.out.println("сохранено в employees.json");
         } catch (IOException e) {
-            System.out.println("ошибка при сохранении: " + e.getMessage());
+            System.err.println("ошибка при сохранении: " + e.getMessage());
         }
 
         // демонстрация стандартного исключения
